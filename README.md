@@ -24,7 +24,7 @@ For PostgreSQL, install requirements.txt, run demo.sql once in a fresh test data
 
 ## Verification and container
 
-Run `python3 -m unittest` in the project environment. Build the aggregate dashboard with `docker build -t portfolio-demo .` and start it with `docker run --rm -p 127.0.0.1:8080:8080 portfolio-demo`. Open http://localhost:8080. The image serves only the saved dashboard. Rerunning the analysis does not update the static snapshot.
+Run `python3 -m unittest` in the project environment. Build the aggregate dashboard with `docker build -t portfolio-demo .` and start it with `docker run --rm -p 127.0.0.1:8080:8080 portfolio-demo`. Open http://localhost:8080. The image serves a browser application and aggregate snapshots. Regenerating analysis files does not automatically refresh the embedded data.
 
 For a disposable PostgreSQL demo, set POSTGRES_PASSWORD in your shell and start docker compose up -d. The fresh container runs demo.sql automatically. Set the reader password interactively with the following command.
 

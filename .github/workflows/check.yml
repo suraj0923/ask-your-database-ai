@@ -12,6 +12,7 @@ jobs:
           python-version: '3.14'
       - run: if test -f train.py; then python -m pip install -r requirements.txt; fi
       - run: python -m unittest discover -v
+      - run: node check-dashboard.js docs/index.html
       - run: docker build -t dashboard .
       - name: Verify dashboard after server startup
         run: |
@@ -21,3 +22,23 @@ jobs:
           addr=$(docker port "$id" 8080/tcp)
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 "http://$addr/" -o "$RUNNER_TEMP/dashboard.html"
           cmp "$RUNNER_TEMP/dashboard.html" docs/index.html
+  postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 16)"
+          docker compose up -d
+          trap 'docker compose down' EXIT
+          for i in {1..30}; do
+            docker compose exec -T db pg_isready -h localhost -U postgres && break
+            sleep 2
+          done
+          reader=$(openssl rand -hex 16)
+          docker compose exec -T db psql -U postgres -c "ALTER ROLE portfolio_reader PASSWORD '$reader'"
+          export DATABASE_URL="postgresql://portfolio_reader:$reader@localhost:5433/postgres"
+          python -c 'from ask import *; assert run(compile_sql(*plan("visits by payer for North"))) == [("Private",200), ("Public",100)]'
