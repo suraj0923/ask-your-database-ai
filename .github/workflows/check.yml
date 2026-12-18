@@ -42,3 +42,4 @@ jobs:
           docker compose exec -T db psql -U postgres -c "ALTER ROLE portfolio_reader PASSWORD '$reader'"
           export DATABASE_URL="postgresql://portfolio_reader:$reader@localhost:5433/postgres"
           python -c 'from ask import *; assert run(compile_sql(*plan("visits by payer for North"))) == [("Private",200), ("Public",100)]'
+          python benchmark.py

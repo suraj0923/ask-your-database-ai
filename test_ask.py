@@ -34,3 +34,14 @@ class QueryTests(unittest.TestCase):
             request.return_value.__enter__.return_value.read.return_value = '{"response":"{}"}'
             with self.assertRaises(ValueError):
                 plan("visits by payer for north", ai=True)
+
+    def test_complete_plan_matrix(self):
+        from benchmark import check
+        with patch.dict("os.environ", {"DATABASE_URL": ""}):
+            self.assertEqual(check()["supported_plans_checked"],30)
+
+    def test_disagreements_are_counted(self):
+        from assess_model import assess
+        def omit_filter(q, ai):
+            return (*plan(q)[:2], None)
+        self.assertEqual(assess(omit_filter)["matches"],6)

@@ -31,3 +31,11 @@ For a disposable PostgreSQL demo, set POSTGRES_PASSWORD in your shell and start 
     docker compose exec db psql -U postgres -c '\password portfolio_reader'
 
 Use portfolio_reader on localhost port 5433, database postgres, for DATABASE_URL. Do not commit passwords. Stop the demo with docker compose down.
+
+## How much of the language is covered?
+
+Run `python benchmark.py` on the synthetic fixture. The test computes expected answers independently using decimal arithmetic across three metrics, two groupings and five filter choices. It also checks seven unsupported requests. [SQLite results](validation.json). The PostgreSQL CI job repeats the same checks against demo.sql. These cases cover the structured plan space, not unrestricted natural language or model accuracy.
+
+### Measure optional model agreement
+
+Run `python assess_model.py` with a local Ollama server. This sends only 30 built-in synthetic questions, checks each returned plan at temperature zero, and reports disagreements without executing SQL. Connection errors stop evaluation. The deterministic SQLite score is not an Ollama score.

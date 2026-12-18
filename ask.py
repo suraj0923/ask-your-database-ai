@@ -35,7 +35,7 @@ def plan(question, ai=False):
                   f"and filter values {list(FILTERS)} or null. Return JSON with keys "
                   "metric, group, filter. No SQL. Question: " + question)
         body = {"model": os.getenv("MODEL", "llama3.2"), "format": "json",
-                "prompt": prompt, "stream": False}
+                "prompt": prompt, "stream": False, "options": {"temperature": 0}}
         request = Request("http://localhost:11434/api/generate", json.dumps(body).encode(),
                           {"Content-Type": "application/json"})
         with urlopen(request, timeout=90) as response:
