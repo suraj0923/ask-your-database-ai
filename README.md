@@ -14,11 +14,11 @@ Run locally with Python 3.11+ and no dependencies.
     python3 ask.py "readmission rate by payer"
     python3 ask.py "visits by hospital"
 
-The offline parser supports one metric and one grouping. Filters and joins are outside its scope. Review the printed SQL for the intended meaning.
+The offline parser supports one metric and one grouping. Add one exact filter, for example `How many visits by payer for North only?` (Private 200, Public 100). Other supported values are South, Public and Private. Unsupported conditions and joins fail closed. Review the printed SQL for the intended meaning.
 
 ## Optional local AI and PostgreSQL
 
-With Ollama serving llama3.2 on localhost, append --ai to the command. Lexical retrieval selects two relevant metric definitions. The model receives those definitions and your question, never database rows. A fixed SQL compiler checks the returned choices. A valid plan can still misinterpret intent.
+With Ollama serving llama3.2 on localhost, append --ai to the command. The optional model independently classifies a supported request. Its plan must agree exactly with the grammar, including the filter. The model receives those definitions and your question, never database rows. A fixed SQL compiler checks the returned choices. A valid plan can still misinterpret intent.
 
 For PostgreSQL, install requirements.txt, run demo.sql once in a fresh test database and supply DATABASE_URL via the environment for a read-only account with SELECT on activity. Otherwise the demo uses in-memory SQLite. Use synthetic questions only.
 

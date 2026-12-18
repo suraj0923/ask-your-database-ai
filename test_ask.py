@@ -15,3 +15,22 @@ class QueryTests(unittest.TestCase):
     def test_ambiguous(self):
         with self.assertRaises(ValueError):
             plan("visits by payer and site")
+
+    def test_north(self):
+        with patch.dict("os.environ", {"DATABASE_URL": ""}):
+            query = compile_sql(*plan("How many visits by payer for North only?"))
+            self.assertEqual(run(query), [("Private", 200), ("Public", 100)])
+            self.assertEqual(run(compile_sql(*plan("rate by site for public"))),
+                             [("South", 12.0), ("North", 11.0)])
+
+    def test_no_silent_filter_loss(self):
+        for text in ["visits by site in 2025", "returns by payer except North",
+                     "visits by payer in West", "rate by site for North and South"]:
+            with self.assertRaises(ValueError):
+                plan(text)
+
+    def test_model_cannot_drop_filter(self):
+        with patch("ask.urlopen") as request:
+            request.return_value.__enter__.return_value.read.return_value = '{"response":"{}"}'
+            with self.assertRaises(ValueError):
+                plan("visits by payer for north", ai=True)

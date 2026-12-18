@@ -1,5 +1,6 @@
 """Retrieve relevant metric definitions and compile a restricted aggregate plan."""
 import argparse
+from pathlib import Path
 import json
 import os
 import re
@@ -16,49 +17,56 @@ SEED = [("North", "Public", 100, 11), ("North", "Private", 200, 15),
         ("South", "Public", 150, 18), ("South", "Private", 75, 9)]
 
 
+GRAMMAR = json.loads(Path(__file__).with_name("grammar.json").read_text())
+FILTERS = {"North": "site", "South": "site", "Private": "payer", "Public": "payer"}
+
+
 def plan(question, ai=False):
-    tokens = set(re.findall("[a-z]+", question.lower()))
-    def score(words):
-        return len(tokens.intersection(words.split()))
-    candidates = sorted(METRICS, key=lambda m: score(METRICS[m][0]), reverse=True)
-    groups = [g for g in GROUPS if score(GROUPS[g])]
+    normalized = " ".join(question.lower().split()).removesuffix("?").strip()
+    match = re.fullmatch(GRAMMAR["pattern"], normalized)
+    if not match:
+        raise ValueError("Unsupported question. Try: visits by payer for North only")
+    label, dimension, value = match.groups()
+    metric = GRAMMAR["metrics"][label]
+    group = "payer" if dimension in ("payer", "insurance") else "site"
+    value = value.title() if value else None
     if ai:
-        context = {m: METRICS[m][0] for m in candidates[:2]}
-        prompt = (f"Choose metric from {context} and group from {GROUPS}. "
-                  "Return JSON with keys metric and group. No SQL. Question: " + question)
+        prompt = (f"Classify the question using metrics {list(METRICS)}, groups {list(GROUPS)} "
+                  f"and filter values {list(FILTERS)} or null. Return JSON with keys "
+                  "metric, group, filter. No SQL. Question: " + question)
         body = {"model": os.getenv("MODEL", "llama3.2"), "format": "json",
                 "prompt": prompt, "stream": False}
         request = Request("http://localhost:11434/api/generate", json.dumps(body).encode(),
                           {"Content-Type": "application/json"})
         with urlopen(request, timeout=90) as response:
             result = json.loads(json.load(response)["response"])
-        if result["metric"] not in context:
-            raise ValueError("Unsupported metric")
-        return result["metric"], result["group"]
-    if len(groups) != 1 or not score(METRICS[candidates[0]][0]):
-        raise ValueError("Ask for visits, returns or rate by site or payer")
-    return ("rate" if score(METRICS["rate"][0]) else candidates[0]), groups[0]
+        if result != dict(metric=metric, group=group, filter=value):
+            raise ValueError("Model disagrees with validated plan")
+    return metric, group, value
 
 
-def compile_sql(metric, group):
-    if group not in GROUPS or metric not in METRICS:
+def compile_sql(metric, group, value=None):
+    if group not in GROUPS or metric not in METRICS or (value is not None and value not in FILTERS):
         raise ValueError("Unsupported plan")
-    return (f"SELECT {group}, {METRICS[metric][1]} AS result FROM activity "
-            f"GROUP BY {group} ORDER BY result DESC, {group}")
+    where = f" WHERE {FILTERS[value]} = ?" if value else ""
+    sql = (f"SELECT {group}, {METRICS[metric][1]} AS result FROM activity{where} "
+           f"GROUP BY {group} ORDER BY result DESC, {group}")
+    return sql, (value,) if value else ()
 
 
-def run(sql):
+def run(query):
+    sql, params = query
     if os.getenv("DATABASE_URL"):
         import psycopg
         with psycopg.connect(os.environ["DATABASE_URL"]) as db:
             db.execute("SET TRANSACTION READ ONLY")
             db.execute("SET LOCAL statement_timeout = '3s'")
-            return db.execute(sql).fetchall()
+            return db.execute(sql.replace("?", "%s"), params).fetchall()
     with sqlite3.connect(":memory:") as db:
         db.execute("CREATE TABLE activity(site TEXT,payer TEXT,visits INTEGER,early INTEGER)")
         db.executemany("INSERT INTO activity VALUES(?,?,?,?)", SEED)
         db.execute("PRAGMA query_only=ON")
-        return db.execute(sql).fetchall()
+        return db.execute(sql, params).fetchall()
 
 
 if __name__ == "__main__":
@@ -66,7 +74,10 @@ if __name__ == "__main__":
     parser.add_argument("question", nargs="?", default="Readmission rate by payer")
     parser.add_argument("--ai", action="store_true")
     args = parser.parse_args()
-    sql = compile_sql(*plan(args.question, args.ai))
-    print(sql)
+    try:
+        sql = compile_sql(*plan(args.question, args.ai))
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(sql[0], sql[1])
     for label, value in run(sql):
         print(label, value)

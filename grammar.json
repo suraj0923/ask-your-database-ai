@@ -1,0 +1,4 @@
+{
+ "pattern":"^(?:(?:show me|show|what is|how many|give me|list) )?(?:the )?(visits|encounters|returns|readmissions|early returns|rate|return rate|readmission rate|early readmission rate) (?:by|per) (payer|insurance|hospital|site|facility)(?: (?:for|in|at) (north|south|public|private)(?: only)?)?$",
+ "metrics":{"visits":"visits","encounters":"visits","returns":"returns","readmissions":"returns","early returns":"returns","rate":"rate","return rate":"rate","readmission rate":"rate","early readmission rate":"rate"}
+}
