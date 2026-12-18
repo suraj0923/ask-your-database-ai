@@ -1,0 +1,33 @@
+# Ask a hospital activity database
+
+[Interactive results](https://suraj0923.github.io/ask-your-database-ai/) · [Dashboard source](docs/index.html)
+
+```mermaid
+flowchart TD
+    Question --> Retrieval --> Plan --> Compiler --> Database
+```
+
+Which payer has the higher return rate? In the synthetic example, Public has 29 returns across 250 visits (11.6%). The query divides totals to avoid averaging unequal groups.
+
+Run locally with Python 3.11+ and no dependencies.
+
+    python3 ask.py "readmission rate by payer"
+    python3 ask.py "visits by hospital"
+
+The offline parser supports one metric and one grouping. Filters and joins are outside its scope. Review the printed SQL for the intended meaning.
+
+## Optional local AI and PostgreSQL
+
+With Ollama serving llama3.2 on localhost, append --ai to the command. Lexical retrieval selects two relevant metric definitions. The model receives those definitions and your question, never database rows. A fixed SQL compiler checks the returned choices. A valid plan can still misinterpret intent.
+
+For PostgreSQL, install requirements.txt, run demo.sql once in a fresh test database and supply DATABASE_URL via the environment for a read-only account with SELECT on activity. Otherwise the demo uses in-memory SQLite. Use synthetic questions only.
+
+## Verification and container
+
+Run `python3 -m unittest` in the project environment. Build the aggregate dashboard with `docker build -t portfolio-demo .` and start it with `docker run --rm -p 127.0.0.1:8080:8080 portfolio-demo`. Open http://localhost:8080. The image serves only the saved dashboard. Rerunning the analysis does not update the static snapshot.
+
+For a disposable PostgreSQL demo, set POSTGRES_PASSWORD in your shell and start docker compose up -d. The fresh container runs demo.sql automatically. Set the reader password interactively with the following command.
+
+    docker compose exec db psql -U postgres -c '\password portfolio_reader'
+
+Use portfolio_reader on localhost port 5433, database postgres, for DATABASE_URL. Do not commit passwords. Stop the demo with docker compose down.

@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ask a hospital database</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#122f39;font:16px/1.55 system-ui}
+header,main{max-width:940px;margin:auto;padding:32px 5%}header{display:flex;justify-content:space-between;font:600 13px monospace;letter-spacing:.07em}a{color:#006956}h1{font:normal clamp(38px,6vw,64px)/1.05 Georgia;margin:0 0 18px;letter-spacing:-.04em}p{max-width:660px}
+section{background:white;padding:clamp(14px,4vw,40px);border:1px solid #d9ded9;border-radius:14px;margin:32px 0}select,button{font:inherit;background:white;color:inherit;border:1px solid #aabcb7;border-radius:7px;padding:8px;margin:4px}button{cursor:pointer}
+.row{margin:18px 0}.line{display:flex;justify-content:space-between;gap:12px}b{font-variant-numeric:tabular-nums}.track{background:#eef1ee;border-radius:5px}.bar{height:13px;background:#12836d;border-radius:5px;margin-top:5px}.row:first-child .bar{background:#ca572e}small{color:#435c62}
+</style>
+<header>MOHAMMED SURAJ SHAIK <a href="https://github.com/suraj0923/ask-your-database-ai">Source ↗</a></header>
+<main><h1>Ask a hospital database</h1><p>Explore six supported questions. The Python assistant also displays the SQL behind each answer.</p><section><label>View <select id="metric"></select></label>
+<button id="order">Sort by value</button><div id="plot" aria-live="polite"></div><small id="note"></small></section>
+<small>Aggregate snapshot · Synthetic demonstration · Bars start at zero and scale to the largest displayed value.</small></main>
+<script>
+const data={"rate by payer": ["Rate is a percentage. Counts reflect synthetic visits.", {"Public": 11.6, "Private": 8.73}], "visits by payer": ["Rate is a percentage. Counts reflect synthetic visits.", {"Private": 275, "Public": 250}], "returns by payer": ["Rate is a percentage. Counts reflect synthetic visits.", {"Public": 29, "Private": 24}], "rate by site": ["Rate is a percentage. Counts reflect synthetic visits.", {"South": 12.0, "North": 8.67}], "visits by site": ["Rate is a percentage. Counts reflect synthetic visits.", {"North": 300, "South": 225}], "returns by site": ["Rate is a percentage. Counts reflect synthetic visits.", {"South": 27, "North": 26}]};
+const select=document.querySelector('#metric'), plot=document.querySelector('#plot'), button=document.querySelector('#order');
+let sorted=false;
+for(const key of Object.keys(data)) select.add(new Option(key,key));
+function draw(){
+ const [note,values]=data[select.value], pairs=Object.entries(values);
+ if(sorted) pairs.sort((a,b)=>b[1]-a[1]);
+ const max=Math.max(...Object.values(values))||1;
+ plot.replaceChildren();
+ for(const [name,value] of pairs){
+ const row=document.createElement('div');row.className='row';
+ row.innerHTML='<div class="line"><span></span><b></b></div><div class="track"><div class="bar"></div></div>';
+ row.querySelector('span').textContent=name.replaceAll('_',' ');
+ row.querySelector('b').textContent=value.toLocaleString('en-US',{maximumFractionDigits:5});
+ row.querySelector('.bar').style.width=100*value/max+'%';plot.append(row)}
+ document.querySelector('#note').textContent=note;
+}
+select.onchange=draw;button.onclick=()=>{sorted=!sorted;button.textContent=sorted?'Original order':'Sort by value';draw()};draw();
+</script></html>

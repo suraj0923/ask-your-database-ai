@@ -1,0 +1,18 @@
+name: Portfolio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: if test -f train.py; then python -m pip install -r requirements.txt; fi
+      - run: python -m unittest discover -v
+      - run: docker build -t dashboard .
+      - run: |
+          docker run --rm -d -p 127.0.0.1:8080:8080 dashboard
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8080/ | cmp - docs/index.html
