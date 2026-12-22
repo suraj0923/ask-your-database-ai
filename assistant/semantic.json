@@ -1,0 +1,31 @@
+{
+  "metrics": {
+    "admissions": {"sql": "COUNT(*)", "words": ["admissions", "admission count", "visits", "stays", "encounters"]},
+    "returns": {"sql": "SUM(a.returned)", "words": ["returns", "readmissions", "early returns"]},
+    "return_rate": {"sql": "ROUND(100.0*SUM(a.returned)/COUNT(*),2)", "words": ["return rate", "readmission rate", "early readmission rate", "rate of return", "rate of readmission", "rate"]},
+    "average_stay": {"sql": "ROUND(AVG(a.stay_days),2)", "words": ["average length of stay", "average stay", "length of stay", "los"]}
+  },
+  "dimensions": {
+    "hospital": {"sql": "h.name", "join": "hospital", "words": ["hospital", "hospitals", "site", "sites", "facility", "facilities"]},
+    "region": {"sql": "h.region", "join": "hospital", "words": ["region", "regions"]},
+    "department": {"sql": "d.name", "join": "department", "words": ["department", "departments", "service", "services"]},
+    "payer": {"sql": "p.name", "join": "payer", "words": ["payer", "payers", "insurance", "coverage"]},
+    "age_band": {"sql": "a.age_band", "words": ["age band", "age bands", "age group", "age groups", "age"]},
+    "month": {"sql": "substr(a.admit_date,1,7)", "words": ["month", "months"]},
+    "quarter": {"sql": "substr(a.admit_date,1,4)||'-Q'||((CAST(substr(a.admit_date,6,2) AS INTEGER)+2)/3)", "words": ["quarter", "quarters"]},
+    "year": {"sql": "substr(a.admit_date,1,4)", "words": ["year", "years"]}
+  },
+  "joins": {
+    "hospital": "JOIN hospital h ON h.id=a.hospital_id",
+    "department": "JOIN department d ON d.id=a.department_id",
+    "payer": "JOIN payer p ON p.id=a.payer_id"
+  },
+  "values": {
+    "hospital": ["Lakeview", "Summit", "Prairie", "Riverside", "Harbor", "Cedar"],
+    "region": ["North", "South"],
+    "department": ["General Medicine", "Cardiology", "Orthopedics", "Neurology", "Oncology", "Nephrology"],
+    "payer": ["Medicare", "Medicaid", "Commercial", "Self-pay"],
+    "age_band": ["18-44", "45-64", "65-79", "80+"]
+  },
+  "minimum_group_size": 11
+}
